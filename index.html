@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heart Disease Prediction System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.18.0/dist/tf.min.js"></script>
+    <style>
+        :root {
+            --primary: #6c63ff;
+            --primary-dark: #5a52d5;
+            --secondary: #ff6584;
+            --dark-bg: #121212;
+            --dark-surface: #1e1e1e;
+            --dark-surface-light: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --danger: #f44336;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--dark-surface) 0%, var(--dark-surface-light) 100%);
+            padding: 1.5rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Advanced Logo Animation */
+        .logo-animation {
+            position: relative;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .heart-pulse {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            transform: rotate(45deg);
+            border-radius: 50% 0 50% 50%;
+            position: relative;
+            animation: heartbeat 2s ease-in-out infinite;
+            box-shadow: 0 0 20px rgba(255, 101, 132, 0.4);
+        }
+
+        .heart-pulse::before,
+        .heart-pulse::after {
+            content: '';
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .heart-pulse::before {
+            top: -20px;
+            left: 0;
+        }
+
+        .heart-pulse::after {
+            top: 0;
+            left: -20px;
+        }
+
+        .heart-core {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            z-index: 2;
+            opacity: 0.8;
+            animation: coreGlow 2s ease-in-out infinite alternate;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            animation: pulseRing 2s ease-out infinite;
+        }
+
+        .pulse-ring:nth-child(2) {
+            animation-delay: 0.5s;
+        }
+
+        .pulse-ring:nth-child(3) {
+            animation-delay: 1s;
+        }
+
+        @keyframes heartbeat {
+            0%, 50%, 100% {
+                transform: rotate(45deg) scale(1);
+            }
+            10%, 30% {
+                transform: rotate(45deg) scale(1.1);
+            }
+            20%, 40% {
+                transform: rotate(45deg) scale(1.05);
+            }
+        }
+
+        @keyframes coreGlow {
+            0% {
+                opacity: 0.6;
+                transform: scale(1);
+                box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1.2);
+                box-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+            }
+        }
+
+        @keyframes pulseRing {
+            0% {
+                transform: scale(0.8);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .logo-text span {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: textGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes textGlow {
+            0% {
+                text-shadow: 0 0 10px rgba(108, 99, 255, 0.5);
+            }
+            100% {
+                text-shadow: 0 0 20px rgba(108, 99, 255, 0.8), 0 0 30px rgba(255, 101, 132, 0.6);
+            }
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        nav a {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        nav a.active::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--primary);
+        }
+
+        .hero {
+            padding: 4rem 0;
+            background: linear-gradient(135deg, var(--dark-surface) 0%, var(--dark-bg) 100%);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Animated background elements for hero */
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(108, 99, 255, 0.1) 0%, transparent 70%);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            25% {
+                transform: translate(10px, 10px) rotate(90deg);
+            }
+            50% {
+                transform: translate(0, 20px) rotate(180deg);
+            }
+            75% {
+                transform: translate(-10px, 10px) rotate(270deg);
+            }
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto 2rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .cta-button {
+            display: inline-block;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 12px 30px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            position: relative;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .cta-button:hover::before {
+            left: 100%;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(108, 99, 255, 0.3);
+        }
+
+        .main-content {
+            padding: 4rem 0;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            border-radius: 2px;
+            animation: widthPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes widthPulse {
+            0%, 100% {
+                width: 80px;
+            }
+            50% {
+                width: 120px;
+            }
+        }
+
+        .prediction-form {
+            background-color: var(--dark-surface);
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .prediction-form::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            animation: slideIn 1s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            flex: 1 1 calc(50% - 1.5rem);
+            min-width: 250px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            background-color: var(--dark-surface-light);
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(108, 99, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        .result-container {
+            background-color: var(--dark-surface);
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            display: none;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .probability-meter {
+            width: 100%;
+            height: 20px;
+            background-color: var(--dark-surface-light);
+            border-radius: 10px;
+            margin: 2rem 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .probability-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease-in-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .probability-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                left: -100%;
+            }
+            100% {
+                left: 100%;
+            }
+        }
+
+        .probability-low {
+            background: linear-gradient(45deg, var(--success), #8bc34a);
+        }
+
+        .probability-medium {
+            background: linear-gradient(45deg, var(--warning), #ffc107);
+        }
+
+        .probability-high {
+            background: linear-gradient(45deg, var(--danger), #f44336);
+        }
+
+        .probability-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .risk-level {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 1rem 0;
+            padding: 10px 20px;
+            border-radius: 30px;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .risk-low {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: var(--success);
+            border: 2px solid var(--success);
+        }
+
+        .risk-medium {
+            background-color: rgba(255, 152, 0, 0.2);
+            color: var(--warning);
+            border: 2px solid var(--warning);
+        }
+
+        .risk-high {
+            background-color: rgba(244, 67, 54, 0.2);
+            color: var(--danger);
+            border: 2px solid var(--danger);
+        }
+
+        .recommendations {
+            margin-top: 2rem;
+            text-align: left;
+        }
+
+        .recommendations h3 {
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .recommendations ul {
+            padding-left: 1.5rem;
+        }
+
+        .recommendations li {
+            margin-bottom: 0.5rem;
+            position: relative;
+            padding-left: 10px;
+        }
+
+        .recommendations li::before {
+            content: '❤️';
+            position: absolute;
+            left: -20px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.2);
+            }
+        }
+
+        footer {
+            background-color: var(--dark-surface);
+            padding: 2rem 0;
+            text-align: center;
+            margin-top: 4rem;
+            position: relative;
+        }
+
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 2rem;
+            margin: 1rem 0;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .footer-links a:hover {
+            color: var(--primary);
+        }
+
+        .footer-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width 0.3s;
+        }
+
+        .footer-links a:hover::after {
+            width: 100%;
+        }
+
+        .copyright {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            nav ul {
+                gap: 1rem;
+            }
+            
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            
+            .form-group {
+                flex: 1 1 100%;
+            }
+
+            .logo-animation {
+                width: 40px;
+                height: 40px;
+            }
+
+            .heart-pulse {
+                width: 32px;
+                height: 32px;
+            }
+
+            .heart-pulse::before,
+            .heart-pulse::after {
+                width: 32px;
+                height: 32px;
+            }
+
+            .heart-pulse::before {
+                top: -16px;
+            }
+
+            .heart-pulse::after {
+                left: -16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-animation">
+                        <div class="pulse-ring"></div>
+                        <div class="pulse-ring"></div>
+                        <div class="pulse-ring"></div>
+                        <div class="heart-pulse"></div>
+                        <div class="heart-core"></div>
+                    </div>
+                    <div class="logo-text">Heart<span>Check</span></div>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="#" class="active">Home</a></li>
+                        <li><a href="#predict">Predict</a></li>
+                        <li><a href="#about">About</a></li>
+                        <li><a href="#contact">Contact</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <h1>Heart Disease Prediction System</h1>
+            <p>Advanced machine learning technology to assess your heart disease risk based on clinical parameters. Get instant results and personalized recommendations.</p>
+            <a href="#predict" class="cta-button">Check Your Risk Now</a>
+        </div>
+    </section>
+
+    <section class="main-content" id="predict">
+        <div class="container">
+            <h2 class="section-title">Heart Disease Risk Assessment</h2>
+            
+            <div class="prediction-form">
+                <form id="heartForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="age">Age</label>
+                            <input type="number" id="age" class="form-control" min="20" max="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="restingBP">Resting Blood Pressure (mm Hg)</label>
+                            <input type="number" id="restingBP" class="form-control" min="80" max="200" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cholesterol">Cholesterol (mg/dl)</label>
+                            <input type="number" id="cholesterol" class="form-control" min="100" max="600" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="fastingBS">Fasting Blood Sugar</label>
+                            <select id="fastingBS" class="form-control" required>
+                                <option value="">Select</option>
+                                <option value="0">≤ 120 mg/dl</option>
+                                <option value="1">> 120 mg/dl</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="maxHR">Maximum Heart Rate</label>
+                            <input type="number" id="maxHR" class="form-control" min="60" max="220" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="oldpeak">ST Depression (Oldpeak)</label>
+                            <input type="number" id="oldpeak" class="form-control" min="0" max="10" step="0.1" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="sex">Sex</label>
+                            <select id="sex" class="form-control" required>
+                                <option value="">Select</option>
+                                <option value="1">Male</option>
+                                <option value="0">Female</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="chestPainType">Chest Pain Type</label>
+                            <select id="chestPainType" class="form-control" required>
+                                <option value="">Select</option>
+                                <option value="ATA">ATA: Atypical Angina</option>
+                                <option value="NAP">NAP: Non-Anginal Pain</option>
+                                <option value="TA">TA: Typical Angina</option>
+                                <option value="ASY">ASY: Asymptomatic</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="restingECG">Resting ECG</label>
+                            <select id="restingECG" class="form-control" required>
+                                <option value="">Select</option>
+                                <option value="Normal">Normal</option>
+                                <option value="ST">ST-T Wave Abnormality</option>
+                                <option value="LVH">LVH: Left Ventricular Hypertrophy</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="exerciseAngina">Exercise Induced Angina</label>
+                            <select id="exerciseAngina" class="form-control" required>
+                                <option value="">Select</option>
+                                <option value="1">Yes</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="stSlope">ST Slope</label>
+                            <select id="stSlope" class="form-control" required>
+                                <option value="">Select</option>
+                                <option value="Up">Upsloping</option>
+                                <option value="Flat">Flat</option>
+                                <option value="Down">Downsloping</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="cta-button" id="predictButton">Predict Heart Disease Risk</button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="result-container" id="resultContainer">
+                <h2 class="result-title">Heart Disease Risk Assessment Result</h2>
+                <div class="probability-text">Probability of Heart Disease: <span id="probabilityValue">0%</span></div>
+                <div class="probability-meter">
+                    <div class="probability-fill" id="probabilityFill"></div>
+                </div>
+                <div class="risk-level" id="riskLevel">Low Risk</div>
+                
+                <div class="recommendations">
+                    <h3>Recommendations</h3>
+                    <ul id="recommendationsList">
+                        <li>Maintain a healthy diet rich in fruits, vegetables, and whole grains</li>
+                        <li>Engage in regular physical activity (at least 150 minutes per week)</li>
+                        <li>Avoid smoking and limit alcohol consumption</li>
+                        <li>Monitor your blood pressure and cholesterol regularly</li>
+                        <li>Manage stress through relaxation techniques</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer id="contact">
+        <div class="container">
+            <div class="footer-content">
+                <div class="logo">
+                    <div class="logo-animation">
+                        <div class="pulse-ring"></div>
+                        <div class="pulse-ring"></div>
+                        <div class="heart-pulse"></div>
+                        <div class="heart-core"></div>
+                    </div>
+                    <div class="logo-text">Heart<span>Check</span></div>
+                </div>
+                <div class="footer-links">
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                    <a href="#">Contact Us</a>
+                    <a href="#about">About</a>
+                </div>
+                <div class="copyright">
+                    &copy; 2023 HeartCheck. All rights reserved. This tool is for informational purposes only and is not a substitute for professional medical advice.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('heartForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // In a real implementation, this would call the model with the input values
+            // For this demo, we'll simulate a prediction
+            simulatePrediction();
+        });
+
+        function simulatePrediction() {
+            // Show loading state
+            const submitButton = document.getElementById('predictButton');
+            const originalText = submitButton.textContent;
+            submitButton.innerHTML = '<span class="loading"></span> Processing...';
+            submitButton.disabled = true;
+            
+            // Simulate API call delay
+            setTimeout(() => {
+                // Generate a random probability for demo purposes
+                const probability = Math.random() * 100;
+                displayResult(probability);
+                
+                // Reset button
+                submitButton.textContent = originalText;
+                submitButton.disabled = false;
+            }, 1500);
+        }
+
+        function displayResult(probability) {
+            const resultContainer = document.getElementById('resultContainer');
+            const probabilityValue = document.getElementById('probabilityValue');
+            const probabilityFill = document.getElementById('probabilityFill');
+            const riskLevel = document.getElementById('riskLevel');
+            
+            // Update probability value
+            probabilityValue.textContent = probability.toFixed(1) + '%';
+            
+            // Update probability meter
+            probabilityFill.style.width = probability + '%';
+            
+            // Determine risk level and set appropriate styling
+            if (probability < 30) {
+                probabilityFill.className = 'probability-fill probability-low';
+                riskLevel.textContent = 'Low Risk';
+                riskLevel.className = 'risk-level risk-low';
+            } else if (probability < 70) {
+                probabilityFill.className = 'probability-fill probability-medium';
+                riskLevel.textContent = 'Medium Risk';
+                riskLevel.className = 'risk-level risk-medium';
+            } else {
+                probabilityFill.className = 'probability-fill probability-high';
+                riskLevel.textContent = 'High Risk';
+                riskLevel.className = 'risk-level risk-high';
+            }
+            
+            // Show result container
+            resultContainer.style.display = 'block';
+            
+            // Scroll to results
+            resultContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Add smooth scrolling for navigation
+        document.querySelectorAll('nav a').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                if (targetId !== '#') {
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        targetElement.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                }
+            });
+        });
+
+        // Note: In a real implementation, you would load your model and scaler here
+        // and create a function to preprocess inputs and make predictions
+        
+        /*
+        // Example of how you might implement the actual prediction
+        async function loadModelAndPredict(inputData) {
+            // Load your model and scaler (you would need to convert them to TensorFlow.js format)
+            // For pickle files, you might need a different approach or conversion
+            
+            // Preprocess the input data according to your scaler
+            const scaledData = scaleInputData(inputData);
+            
+            // Make prediction
+            const prediction = await model.predict(scaledData);
+            
+            // Convert prediction to probability
+            const probability = prediction.dataSync()[0] * 100;
+            
+            return probability;
+        }
+        */
+    </script>
+</body>
+</html>
